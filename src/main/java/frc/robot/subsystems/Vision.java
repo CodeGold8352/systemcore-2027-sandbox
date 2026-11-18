@@ -1,13 +1,14 @@
 package frc.robot.subsystems;
 
-import edu.wpi.first.math.VecBuilder;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import com.limelightvision.Limelight;
+import com.limelightvision.PoseEstimateType;
 
-import frc.robot.LimelightHelpers;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.util.Units;
+import org.wpilib.telemetry.Telemetry;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.SubsystemBase;
 
 /**
  * Uses a Limelight 4 to correct the drivetrain's position estimate with AprilTags (MegaTag2).
@@ -55,13 +56,18 @@ public class Vision extends SubsystemBase {
 
     private final CommandSwerveDrivetrain m_drivetrain;
 
+    /*
+     * 2027: LimelightLib 2 replaces the old LimelightHelpers.java file with a Limelight object.
+     * Passing the camera pose here sends it to the Limelight, like setCameraPose_RobotSpace did.
+     */
+    private final Limelight m_limelight = new Limelight(kLimelightName,
+        kCameraForward, kCameraSide, kCameraUp, kCameraRoll, kCameraPitch, kCameraYaw);
+
     /* When false, vision is ignored and the robot relies on wheel odometry only */
     private boolean m_enabled = true;
 
     public Vision(CommandSwerveDrivetrain drivetrain) {
         m_drivetrain = drivetrain;
-        LimelightHelpers.setCameraPose_RobotSpace(kLimelightName,
-            kCameraForward, kCameraSide, kCameraUp, kCameraRoll, kCameraPitch, kCameraYaw);
     }
 
     public void setEnabled(boolean enabled) {
@@ -76,29 +82,35 @@ public class Vision extends SubsystemBase {
     @Override
     public void periodic() {
         var state = m_drivetrain.getState();
-        double yawRateDegPerSec = Units.radiansToDegrees(state.Speeds.omegaRadiansPerSecond);
+        double yawRateDegPerSec = Units.radiansToDegrees(state.Velocity.omega);
 
         // 1. MegaTag2 needs the robot's heading every loop, even when we're not using the result
-        LimelightHelpers.SetRobotOrientation(kLimelightName,
-            state.Pose.getRotation().getDegrees(), 0, 0, 0, 0, 0);
+        m_limelight.setRobotOrientation(state.Pose.getRotation().getDegrees(), true);
 
-        // 2. Where does the Limelight think we are?
-        var estimate = LimelightHelpers.getBotPoseEstimate_wpiBlue_MegaTag2(kLimelightName);
-        boolean seesTags = estimate != null && estimate.tagCount > 0;
+        // 2. Where does the Limelight think we are? This returns every new frame since last loop
+        //    that saw at least one tag and passed the library's checks (oldest first, often empty).
+        //    It must be read every loop, even when vision is off, so old frames don't pile up.
+        var estimates = m_limelight.readAcceptedPoseEstimates(PoseEstimateType.MT2_WPIBLUE);
         boolean spinningTooFast = Math.abs(yawRateDegPerSec) > kMaxYawRateDegPerSec;
-        boolean accepted = m_enabled && seesTags && !spinningTooFast;
+        int tagCount = 0;
+        boolean accepted = false;
 
-        // 3. Blend it in only if it looks trustworthy
-        if (accepted) {
-            m_drivetrain.addVisionMeasurement(
-                estimate.pose,
-                estimate.timestampSeconds,
-                VecBuilder.fill(kXYStdDev, kXYStdDev, kHeadingStdDev)
-            );
+        // 3. Blend each one in only if we're not spinning too fast to trust it
+        for (var estimate : estimates) {
+            tagCount = estimate.fieldedTagCount;
+            if (m_enabled && !spinningTooFast) {
+                m_drivetrain.addVisionMeasurement(
+                    estimate.pose,
+                    estimate.timestampSeconds,
+                    VecBuilder.fill(kXYStdDev, kXYStdDev, kHeadingStdDev)
+                );
+                accepted = true;
+            }
         }
 
-        SmartDashboard.putBoolean("Vision/Enabled", m_enabled);
-        SmartDashboard.putNumber("Vision/Tag Count", seesTags ? estimate.tagCount : 0);
-        SmartDashboard.putBoolean("Vision/Accepted", accepted);
+        // 2027: SmartDashboard is gone; Telemetry.log sends values to the dashboard instead
+        Telemetry.log("Vision/Enabled", m_enabled);
+        Telemetry.log("Vision/Tag Count", tagCount);
+        Telemetry.log("Vision/Accepted", accepted);
     }
 }
