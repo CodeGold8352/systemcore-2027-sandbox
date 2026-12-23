@@ -8,25 +8,19 @@ import static org.wpilib.units.Units.*;
 
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
-import com.pathplanner.lib.auto.AutoBuilder;
-import com.pathplanner.lib.auto.NamedCommands;
-import com.pathplanner.lib.commands.FollowPathCommand;
-import com.pathplanner.lib.path.PathConstraints;
 
-import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
-import org.wpilib.tunable.Selectable;
-import org.wpilib.tunable.Tunables;
 import org.wpilib.command2.Command;
-import org.wpilib.command2.CommandScheduler;
 import org.wpilib.command2.button.CommandXboxController;
 import org.wpilib.command2.button.RobotModeTriggers;
-import org.wpilib.command2.sysid.SysIdRoutine.Direction;
 
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
-import frc.robot.subsystems.Vision;
 
+/**
+ * Drive-only version: just swerve on an Xbox controller.
+ * No autos, no PathPlanner, no vision (those live on the main branch).
+ */
 public class RobotContainer {
     private double MaxSpeed = 1.0 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
     private double MaxAngularRate = RotationsPerSecond.of(0.75).in(RadiansPerSecond); // 3/4 of a rotation per second max angular velocity
@@ -44,36 +38,8 @@ public class RobotContainer {
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
 
-    /* Limelight AprilTag corrections to the drivetrain's position estimate */
-    private final Vision vision = new Vision(drivetrain);
-
-    /* Auto picker on the dashboard; lists every auto in src/main/deploy/pathplanner/autos */
-    private final Selectable<Command> autoChooser; // 2027: SendableChooser is now Selectable
-
-    /* Drive-to-spot target: the Square Test start, (2, 3) m facing 0° (blue side; mirrored on red) */
-    private final Pose2d squareStartPose = new Pose2d(2.0, 3.0, Rotation2d.ZERO);
-
-    /*
-     * Speed limits for drive-to-spot, kept slow for first tests:
-     * 1.5 m/s and 3 m/s² (same top speed as the Square Test), 1 turn/s and 2 turns/s².
-     */
-    private final PathConstraints driveToSpotConstraints = new PathConstraints(
-        1.5, 3.0, RotationsPerSecond.of(1.0).in(RadiansPerSecond), RotationsPerSecond.of(2.0).in(RadiansPerSecond));
-
     public RobotContainer() {
-        // Named commands let PathPlanner autos call our code. They must be registered
-        // BEFORE the autos are built, or PathPlanner won't find them.
-        NamedCommands.registerCommand("Vision On", vision.setEnabledCommand(true));
-        NamedCommands.registerCommand("Vision Off", vision.setEnabledCommand(false));
-
-        // Default selection is the Square Test; pick others from the "Auto Mode" chooser
-        autoChooser = AutoBuilder.buildAutoChooser("Square Test");
-        Tunables.publish("Auto Mode", autoChooser); // 2027: replaces SmartDashboard.putData
-
         configureBindings();
-
-        // Warm up PathPlanner's path-following code so the first auto doesn't stutter
-        CommandScheduler.getInstance().schedule(FollowPathCommand.warmupCommand());
     }
 
     private void configureBindings() {
@@ -95,36 +61,21 @@ public class RobotContainer {
             drivetrain.applyRequest(() -> idle).ignoringDisable(true)
         );
 
+        // Hold A: lock the wheels in an X so the robot is hard to push
         joystick.a().whileTrue(drivetrain.applyRequest(() -> brake));
+        // Hold B: point all wheels the way the left stick points (good for checking module offsets)
         joystick.b().whileTrue(drivetrain.applyRequest(() ->
             point.withModuleDirection(new Rotation2d(joystick.getLeftY(), -joystick.getLeftX()))
         ));
 
-        // Run SysId routines when holding back (view)/start (menu) and X/Y.
-        // 2027: back() and start() are now called view() and menu(), the official Xbox button names.
-        // Note that each routine should be run exactly once in a single log.
-        joystick.view().and(joystick.y()).whileTrue(drivetrain.sysIdDynamic(Direction.FORWARD));
-        joystick.view().and(joystick.x()).whileTrue(drivetrain.sysIdDynamic(Direction.REVERSE));
-        joystick.menu().and(joystick.y()).whileTrue(drivetrain.sysIdQuasistatic(Direction.FORWARD));
-        joystick.menu().and(joystick.x()).whileTrue(drivetrain.sysIdQuasistatic(Direction.REVERSE));
-
-        // Reset the field-centric heading on left bumper press.
+        // Left bumper: "this way is forward now" (resets the field-centric heading)
         joystick.leftBumper().onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
-
-        // Hold right bumper: PathPlanner plans a path from where we are to the Square Test start
-        // and drives it. Let go to stop and take back control.
-        joystick.rightBumper().whileTrue(
-            AutoBuilder.pathfindToPoseFlipped(squareStartPose, driveToSpotConstraints)
-        );
-
-        // An auto may have turned vision off; always drive teleop with vision on
-        RobotModeTriggers.teleop().onTrue(vision.setEnabledCommand(true));
 
         drivetrain.registerTelemetry(logger::telemeterize);
     }
 
     public Command getAutonomousCommand() {
-        /* Run the auto selected in the "Auto Mode" chooser (built in PathPlanner) */
-        return autoChooser.getSelected();
+        /* No autos in the drive-only version; autonomous does nothing */
+        return null;
     }
 }

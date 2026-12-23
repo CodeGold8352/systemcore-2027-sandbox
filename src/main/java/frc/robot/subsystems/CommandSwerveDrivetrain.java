@@ -9,22 +9,14 @@ import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
-import com.pathplanner.lib.auto.AutoBuilder;
-import com.pathplanner.lib.config.PIDConstants;
-import com.pathplanner.lib.config.RobotConfig;
-import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 
 import org.wpilib.math.linalg.Matrix;
-import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
-import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.system.Notifier;
 import org.wpilib.system.RobotController;
 import org.wpilib.command2.Command;
@@ -56,18 +48,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private final SwerveRequest.SysIdSwerveTranslation m_translationCharacterization = new SwerveRequest.SysIdSwerveTranslation();
     private final SwerveRequest.SysIdSwerveSteerGains m_steerCharacterization = new SwerveRequest.SysIdSwerveSteerGains();
     private final SwerveRequest.SysIdSwerveRotation m_rotationCharacterization = new SwerveRequest.SysIdSwerveRotation();
-
-    /* Swerve request used by PathPlanner to follow paths (robot-relative velocity + wheel force feedforwards) */
-    /* 2027: ApplyRobotSpeeds was renamed ApplyRobotVelocity (WPILib's ChassisSpeeds is now ChassisVelocities) */
-    private final SwerveRequest.ApplyRobotVelocity m_pathApplyRobotVelocity = new SwerveRequest.ApplyRobotVelocity();
-
-    /*
-     * PathPlanner path-following PID gains.
-     * Translation: meters of error -> m/s of correction. Rotation: radians of error -> rad/s of correction.
-     * Tune these with the Square Test auto: if the robot lags/overshoots corners, adjust here.
-     */
-    private static final PIDConstants kPathTranslationPID = new PIDConstants(10, 0, 0);
-    private static final PIDConstants kPathRotationPID = new PIDConstants(7, 0, 0);
 
     /* SysId routine for characterizing translation. This is used to find PID gains for the drive motors. */
     private final SysIdRoutine m_sysIdRoutineTranslation = new SysIdRoutine(
@@ -149,7 +129,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (Utils.isSimulation()) {
             startSimThread();
         }
-        configureAutoBuilder();
     }
 
     /**
@@ -174,7 +153,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (Utils.isSimulation()) {
             startSimThread();
         }
-        configureAutoBuilder();
     }
 
     /**
@@ -206,36 +184,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         super(drivetrainConstants, odometryUpdateFrequency, odometryStandardDeviation, visionStandardDeviation, modules);
         if (Utils.isSimulation()) {
             startSimThread();
-        }
-        configureAutoBuilder();
-    }
-
-    /**
-     * Configures PathPlanner's AutoBuilder so autos built in the PathPlanner GUI can drive this drivetrain.
-     * Robot mass, MOI, and module layout come from src/main/deploy/pathplanner/settings.json
-     * (edit them in the PathPlanner app under Settings -> Robot Config).
-     */
-    private void configureAutoBuilder() {
-        try {
-            var config = RobotConfig.fromGUISettings();
-            AutoBuilder.configure(
-                () -> getState().Pose,   // Supplier of current robot pose
-                this::resetPose,         // Consumer for seeding pose against auto
-                () -> getState().Velocity, // Supplier of current robot velocity
-                // Consumer of ChassisVelocities and feedforwards to drive the robot
-                (velocity, feedforwards) -> setControl(
-                    m_pathApplyRobotVelocity.withVelocity(velocity.discretize(0.020))
-                        .withWheelForceFeedforwardsX(feedforwards.robotRelativeForcesXNewtons())
-                        .withWheelForceFeedforwardsY(feedforwards.robotRelativeForcesYNewtons())
-                ),
-                new PPHolonomicDriveController(kPathTranslationPID, kPathRotationPID),
-                config,
-                // Paths are drawn for the blue alliance; flip them when we're red
-                () -> MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED,
-                this // Subsystem for requirements
-            );
-        } catch (Exception ex) {
-            DriverStationErrors.reportError("Failed to load PathPlanner config and configure AutoBuilder", ex.getStackTrace());
         }
     }
 

@@ -1,5 +1,11 @@
 # SystemCore 2027 Sandbox — FRC Team 8352 CODE Gold
 
+> **`drive-only` branch:** just swerve driving on an Xbox controller. PathPlanner, autos and the
+> Limelight are removed. Left stick drives (field-centric), right stick turns, hold A = X-lock,
+> hold B = point wheels with the left stick, left bumper = reset "forward". Autonomous does nothing.
+> Tested in sim: forward, strafe and rotate all work at the expected speeds. The autos and vision
+> sections below apply to `main` only.
+
 Our drivebase code, ported to the **2027 WPILib alpha** for the new **SystemCore** controller.
 It's for learning the 2027 changes in **simulation** before the season. It is not robot code.
 
