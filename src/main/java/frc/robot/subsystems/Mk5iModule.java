@@ -27,7 +27,7 @@ import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.system.Models;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.simulation.DCMotorSim;
 import org.wpilib.units.measure.Angle;
 import org.wpilib.units.measure.AngularVelocity;
@@ -198,10 +198,10 @@ class Mk5iModule {
     private class Simulation {
         private final DCMotor m_motor = DCMotor.getKrakenX60Foc(1);
         private final DCMotorSim m_wheel = new DCMotorSim(
-            Models.singleJointedArmFromPhysicalConstants(
+            Models.angularPositionFromPhysicalConstants(
                 m_motor, m_constants.DriveInertia, m_constants.DriveMotorGearRatio), m_motor);
         private final DCMotorSim m_azimuth = new DCMotorSim(
-            Models.singleJointedArmFromPhysicalConstants(
+            Models.angularPositionFromPhysicalConstants(
                 m_motor, m_constants.SteerInertia, m_constants.SteerMotorGearRatio), m_motor);
 
         private final TalonFXSimState m_driveSim = m_drive.getSimState();
@@ -225,17 +225,17 @@ class Mk5iModule {
 
             m_azimuth.setInputVoltage(applyFriction(m_steerSim.getMotorVoltage(), m_constants.SteerFrictionVoltage));
             m_azimuth.update(dtSeconds);
-            double steerRotations = Units.radiansToRotations(m_azimuth.getAngularPosition());
-            double steerRps = Units.radiansToRotations(m_azimuth.getAngularVelocity());
+            double steerRotations = UnitConversions.radiansToRotations(m_azimuth.getAngularPosition());
+            double steerRps = UnitConversions.radiansToRotations(m_azimuth.getAngularVelocity());
 
             // Steering spins the drive motor too, which uses up some of its voltage (back-EMF)
             double couplingRps = steerRps * m_constants.CouplingGearRatio;
-            double couplingVolts = Units.rotationsToRadians(couplingRps) / m_motor.Kv;
+            double couplingVolts = UnitConversions.rotationsToRadians(couplingRps) / m_motor.Kv;
             m_wheel.setInputVoltage(
                 applyFriction(m_driveSim.getMotorVoltage() - couplingVolts, m_constants.DriveFrictionVoltage));
             m_wheel.update(dtSeconds);
-            double wheelRotations = Units.radiansToRotations(m_wheel.getAngularPosition());
-            double wheelRps = Units.radiansToRotations(m_wheel.getAngularVelocity());
+            double wheelRotations = UnitConversions.radiansToRotations(m_wheel.getAngularPosition());
+            double wheelRps = UnitConversions.radiansToRotations(m_wheel.getAngularVelocity());
 
             // Tell the pretend sensors what happened
             m_steerSim.setRawRotorPosition(steerRotations * m_constants.SteerMotorGearRatio);

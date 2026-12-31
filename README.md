@@ -11,6 +11,11 @@
 > `TunerConstants.java` (search for `TODO(robot)`). They are still the 2026 robot's, and wrong offsets
 > point the wheels in random directions.
 >
+> This branch uses the 2027 **beta** (WPILib 2027.1-1.1-beta, Phoenix 6 27.0.0-beta-1), not the alpha versions
+> listed below. A real robot needs the matching SystemCore beta image, and firmware 27.0 or newer on every
+> CTRE motor and CANcoder. Open it with the
+> [2027 beta WPILib](https://github.com/wpilibsuite/allwpilib/releases/tag/v2027.1-1.0-beta), not alpha 8.
+>
 > Check it in simulation with `./gradlew test` (about 30 seconds). The autos and vision sections below
 > apply to `main` only.
 

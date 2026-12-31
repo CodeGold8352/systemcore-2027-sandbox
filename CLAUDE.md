@@ -1,12 +1,12 @@
 # CLAUDE.md — FRC Team 8352 CODE Gold 2027 SystemCore sandbox
 
-Practice port of our drivebase code to the **WPILib 2027 alpha** (SystemCore) for 313 Robotics / FRC Team 8352 CODE Gold.
+Practice port of our drivebase code to the **WPILib 2027 beta** (SystemCore) for 313 Robotics / FRC Team 8352 CODE Gold.
 Repo: https://github.com/CodeGold8352/systemcore-2027-sandbox — copied from https://github.com/CodeGold8352/SDS-Kraken-Base-Drive (the real 2026 robot code). Not synced back; alpha code can't run on our roboRIO.
 
-## Stack (alpha — expect breaking changes, especially at WPILib Beta 1)
-- WPILib 2027.0.0-alpha-8 (GradleRIO 2027.0.0-alpha-8, Java 25, Gradle 9.4.1). Install folder: `C:\Users\Public\wpilib\2027_alpha7` (the alpha-8 installer uses that name). Packages are `org.wpilib.*`.
+## Stack (beta; `main` and `drive-only` are still on alpha-8)
+- WPILib 2027.1-1.1-beta (GradleRIO 2027.1-1.1-beta, Java 25, Gradle 9.4.1). Gradle downloads the libraries, so it builds with the alpha-8 JDK in `C:\Users\Public\wpilib\2027_alpha7\jdk`; the beta installer isn't installed on this PC yet. Beta renames: `teleopInit`/`teleopExit` -> `teleopStart`/`teleopEnd`, `math.util.Units` -> `UnitConversions`. Packages are `org.wpilib.*`.
 - Commands v2 (`CommandsV2.json`, package `org.wpilib.command2`). Don't add Commands v3: it can't be mixed with v2, and CTRE swerve + PathPlannerLib use v2.
-- CTRE Phoenix 6 26.70.0-alpha-2 devices: SDS MK5i modules, Kraken X60 drive + steer, CANcoders. Gyro is SystemCore's built-in IMU (no Pigeon).
+- CTRE Phoenix 6 27.0.0-beta-1 devices (need 27.x firmware): SDS MK5i modules, Kraken X60 drive + steer, CANcoders. Gyro is SystemCore's built-in IMU (no Pigeon).
 - This is the `starter-chassis-mk5i` branch (from `drive-only`): no PathPlanner, autos or Limelight. The notes on those below apply to `main` only.
 - PathPlannerLib 2027.0.0-alpha-4.1
 - LimelightLib 2 (2.0.0-beta9-alpha7) — replaces LimelightHelpers.java
