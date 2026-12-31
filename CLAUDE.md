@@ -6,13 +6,17 @@ Repo: https://github.com/CodeGold8352/systemcore-2027-sandbox — copied from ht
 ## Stack (alpha — expect breaking changes, especially at WPILib Beta 1)
 - WPILib 2027.0.0-alpha-8 (GradleRIO 2027.0.0-alpha-8, Java 25, Gradle 9.4.1). Install folder: `C:\Users\Public\wpilib\2027_alpha7` (the alpha-8 installer uses that name). Packages are `org.wpilib.*`.
 - Commands v2 (`CommandsV2.json`, package `org.wpilib.command2`). Don't add Commands v3: it can't be mixed with v2, and CTRE swerve + PathPlannerLib use v2.
-- CTRE Phoenix 6 26.70.0-alpha-2 swerve: SDS modules, Kraken X60 drive + steer, CANcoders, Pigeon 2 (ID 5)
+- CTRE Phoenix 6 26.70.0-alpha-2 devices: SDS MK5i modules, Kraken X60 drive + steer, CANcoders. Gyro is SystemCore's built-in IMU (no Pigeon).
+- This is the `starter-chassis-mk5i` branch (from `drive-only`): no PathPlanner, autos or Limelight. The notes on those below apply to `main` only.
 - PathPlannerLib 2027.0.0-alpha-4.1
 - LimelightLib 2 (2.0.0-beta9-alpha7) — replaces LimelightHelpers.java
 
 ## Layout
+- `Mk5iRatio.java` — MK5i gear ratios from SDS's tooth counts (R1/R2/R3 = 12/14/16 tooth pinion). Pick one with `kMk5iRatio` in TunerConstants; drive ratio, coupling ratio and top speed follow.
+- `subsystems/Mk5iModule.java` — one module (TalonFX drive + steer, CANcoder) plus its simulation.
+- `src/test/java/.../StarterChassisSimTest.java` — drives the simulated robot with a simulated controller (`./gradlew test`, about 30 s).
 - `generated/TunerConstants.java` — Tuner X output, ported by hand to the 2027 API. Don't hand-edit module offsets/IDs; regenerate from Tuner X instead. `kCANBus = new CANBus()` (the default "" bus): `CANPort.CAN_S0` compiled but the simulated devices never answered on it.
-- `subsystems/CommandSwerveDrivetrain.java` — drivetrain + `configureAutoBuilder()` (PathPlanner, ApplyRobotVelocity with wheel force feedforwards; path PID translation 10, rotation 7; flips paths on red). No vision timestamp conversion: Phoenix 6 and WPILib share a clock on SystemCore.
+- `subsystems/CommandSwerveDrivetrain.java` — on this branch, our own drivetrain (WPILib kinematics + odometry at 50 Hz, `OnboardIMU`). CTRE's `SwerveDrivetrain` can't be used without a Pigeon (still true in Phoenix 27.0.0-beta-1). On `main`: CTRE drivetrain + `configureAutoBuilder()` (PathPlanner, ApplyRobotVelocity with wheel force feedforwards; path PID translation 10, rotation 7; flips paths on red). No vision timestamp conversion: Phoenix 6 and WPILib share a clock on SystemCore.
 - `RobotContainer.java` — Xbox driver bindings, "Auto Mode" `Selectable` built by `AutoBuilder.buildAutoChooser("Square Test")` and published with `Tunables.publish`. Hold right bumper = `pathfindToPoseFlipped` to the Square Test start (2,3). SysId uses `view()`/`menu()` (were back/start).
 - `SwerveTelemetry.java` — CTRE's 2027 telemetry (was `Telemetry.java`; renamed to avoid WPILib's new `Telemetry` class). Publishes under `Swerve/...`; field view is `Swerve/Pose`.
 - `subsystems/Vision.java` — Limelight MegaTag2 via a `Limelight` object; camera pose (`kCamera*`) passed to its constructor; reads `readAcceptedPoseEstimates(MT2_WPIBLUE)` every loop. Values logged with `Telemetry.log`.

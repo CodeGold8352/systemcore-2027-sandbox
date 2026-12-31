@@ -1,10 +1,18 @@
 # SystemCore 2027 Sandbox — FRC Team 8352 CODE Gold
 
-> **`drive-only` branch:** just swerve driving on an Xbox controller. PathPlanner, autos and the
-> Limelight are removed. Left stick drives (field-centric), right stick turns, hold A = X-lock,
-> hold B = point wheels with the left stick, left bumper = reset "forward". Autonomous does nothing.
-> Tested in sim: forward, strafe and rotate all work at the expected speeds. The autos and vision
-> sections below apply to `main` only.
+> **`starter-chassis-mk5i` branch:** driving code for the 2027 starter chassis: SDS MK5i modules with
+> Kraken motors, and the gyro (IMU) built into SystemCore instead of a Pigeon. It started from `drive-only`,
+> so there is no PathPlanner, auto or Limelight. Left stick drives (field-centric), right stick turns,
+> hold A = X-lock, hold B = point wheels with the left stick, left bumper = reset "forward".
+>
+> The chassis has the **R2** gear ratio, Kraken X60s for drive and steering, and SystemCore mounted flat.
+>
+> **Before running it on the real chassis**, set the CAN IDs, CANcoder offsets and module positions in
+> `TunerConstants.java` (search for `TODO(robot)`). They are still the 2026 robot's, and wrong offsets
+> point the wheels in random directions.
+>
+> Check it in simulation with `./gradlew test` (about 30 seconds). The autos and vision sections below
+> apply to `main` only.
 
 Our drivebase code, ported to the **2027 WPILib alpha** for the new **SystemCore** controller.
 It's for learning the 2027 changes in **simulation** before the season. It is not robot code.
